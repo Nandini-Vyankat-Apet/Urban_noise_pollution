@@ -1,0 +1,17 @@
+{
+  "test_rows": 256,
+  "regression": {
+    "model": "LinearRegression",
+    "MAE": 2.434,
+    "RMSE": 3.1033,
+    "R2": 0.9153,
+    "within_3_dB_percent": 70.3
+  },
+  "classification": {
+    "model": "RandomForestClassifier",
+    "Accuracy": 0.9883,
+    "Precision": 0.9842,
+    "Recall": 1.0,
+    "F1": 0.992
+  }
+}
