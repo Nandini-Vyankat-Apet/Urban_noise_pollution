@@ -12,6 +12,8 @@ import joblib
 import pandas as pd
 import streamlit as st
 
+from chatbot import WELCOME, answer
+
 # Must be the first Streamlit command
 st.set_page_config(page_title="Urban Noise Pollution", page_icon="🔊", layout="wide")
 
@@ -85,9 +87,9 @@ html { font-size: 17px; }
 .bar-wrap { position: relative; height: 14px; border-radius: 8px; background: rgba(128,128,128,0.3); margin-top: 1.4rem; }
 .bar-fill { height: 100%; border-radius: 8px; }
 .bar-limit { position: absolute; top: -6px; width: 4px; height: 26px; border-radius: 2px; background: #E8A33D; }
-[role="tablist"] { gap: 1rem !important; }
-[role="tab"] { padding: 1rem 1.8rem !important; height: auto !important; }
-[role="tab"] *, [data-testid="stTab"] * { font-size: 2rem !important; font-weight: 700 !important; line-height: 1.3 !important; }
+[role="tablist"] { gap: 0.6rem !important; }
+[role="tab"] { padding: 1rem 1.4rem !important; height: auto !important; }
+[role="tab"] *, [data-testid="stTab"] * { font-size: 1.7rem !important; font-weight: 700 !important; line-height: 1.3 !important; }
 h3 { font-size: 1.8rem !important; }
 [data-testid="stMetricValue"] { font-size: 2.4rem !important; }
 @media (max-width: 640px) {
@@ -124,8 +126,8 @@ html(f"""
 """, target=st.sidebar)
 st.sidebar.caption("Years after 2018 are extrapolated from the 2011-2018 trend.")
 
-tab1, tab2, tab3, tab4 = st.tabs(
-    ["Predict", "Check a reading", "Compare", "Model and charts"]
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    ["Predict", "Check a reading", "Compare", "Model and charts", "Chatbot"]
 )
 
 # ── Tab 1: predicted day noise ───────────────────────────────────
@@ -265,4 +267,32 @@ with tab4:
         ("03_trend_by_year.png", "Noise trend over the years"),
         ("04_breach_rate_by_zone.png", "Breach rate by zone"),
         ("05_confusion_matrix.png", "Classifier confusion matrix"),
-        ("06_regression_pred_vs_actual.")]
+        ("06_regression_pred_vs_actual.png", "Predicted vs actual day noise"),
+        ("07_classifier_feature_importance.png", "Classifier feature importance"),
+    ]
+    existing = [(f, c) for f, c in charts if (ROOT / "reports" / f).exists()]
+    cols = st.columns(2)
+    for i, (filename, caption) in enumerate(existing):
+        with cols[i % 2]:
+            with st.container(border=True):
+                st.image(str(ROOT / "reports" / filename), caption=caption)
+
+# ── Tab 5: chatbot ───────────────────────────────────────────────
+with tab5:
+    st.subheader("Ask the noise assistant")
+    st.caption("A rule-based assistant that answers with the project's own models.")
+    if "chat" not in st.session_state:
+        st.session_state.chat = [{"role": "assistant", "content": WELCOME}]
+    for msg in st.session_state.chat:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+    question = st.chat_input("Ask about noise, limits or a reading...")
+    if question:
+        reply = answer(question, reg_model, clf_model, city, zone, year)
+        st.session_state.chat.append({"role": "user", "content": question})
+        st.session_state.chat.append({"role": "assistant", "content": reply})
+        st.rerun()
+
+st.divider()
+st.caption("Built with Python, scikit-learn and Streamlit · Data is synthetic, so scores "
+           "show the models learned the generating rules, not real-world accuracy.")
